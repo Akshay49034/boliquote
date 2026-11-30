@@ -23,7 +23,8 @@ import {
   ShieldCheck,
   Wand2,
   Play,
-  Layers
+  Layers,
+  X
 } from 'lucide-react';
 
 const INDIAN_LANGUAGES = [
@@ -543,37 +544,40 @@ export default function App() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const isActiveWave = isListening || isSimulating;
+
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 pb-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-slate-100 to-emerald-50/40 text-slate-900 pb-8">
       {/* Top Navbar */}
-      <header className="no-print bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-20">
+      <header className="no-print bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white border-b border-slate-800 sticky top-0 z-20 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center font-bold shadow-md">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 flex items-center justify-center font-bold shadow-md">
               <Volume2 className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-extrabold text-base tracking-tight text-white">BoliQuote</h1>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                   6 Indian Languages • Zero-Latency
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-300">
                 Lead-to-WhatsApp Quote & UPI Engine for 63M+ Indian MSMEs
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-emerald-200 bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               Wispr Flow Ready
             </span>
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value)}
-              className="text-xs font-medium bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="text-xs font-medium bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               aria-label="Speech recognition language"
             >
               {INDIAN_LANGUAGES.map((l) => (
@@ -597,7 +601,7 @@ export default function App() {
                 onClick={() => setVoiceMode('new')}
                 className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
                   voiceMode === 'new'
-                    ? 'bg-slate-900 text-white'
+                    ? 'bg-slate-900 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -607,7 +611,7 @@ export default function App() {
                 onClick={() => setVoiceMode('append')}
                 className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${
                   voiceMode === 'append'
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -616,20 +620,40 @@ export default function App() {
               </button>
             </div>
 
-            {/* Mic Button */}
+            {/* Mic Button + Animated Waveform Equalizer */}
             <div className="flex flex-col items-center text-center">
-              <button
-                onClick={toggleListening}
-                className={`relative w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-200 cursor-pointer ${
-                  isListening || isSimulating
-                    ? 'bg-rose-600 scale-105 ring-8 ring-rose-100 animate-pulse'
-                    : 'bg-gradient-to-br from-emerald-500 to-emerald-700 hover:scale-105 ring-8 ring-emerald-50'
-                }`}
-              >
-                {isListening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
-              </button>
+              <div className="relative flex items-center justify-center">
+                {isActiveWave && (
+                  <span className="absolute w-24 h-24 rounded-full bg-rose-400/25 animate-ping" />
+                )}
+                <button
+                  onClick={toggleListening}
+                  className={`relative w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-200 cursor-pointer ${
+                    isActiveWave
+                      ? 'bg-gradient-to-br from-rose-500 to-rose-700 scale-105 ring-4 ring-rose-200'
+                      : 'bg-gradient-to-br from-emerald-500 to-teal-700 hover:scale-105 ring-8 ring-emerald-50'
+                  }`}
+                >
+                  {isListening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
+                </button>
+              </div>
 
-              <p className="mt-2.5 font-bold text-sm text-slate-900">
+              {/* 5-Bar Live Audio Equalizer Graphic */}
+              <div className="mt-2.5 flex items-end justify-center gap-1 h-4" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((bar) => (
+                  <span
+                    key={bar}
+                    style={{ animationDelay: `${bar * 120}ms` }}
+                    className={`w-1 rounded-full transition-all duration-300 ${
+                      isActiveWave
+                        ? 'h-4 bg-rose-500 animate-bounce'
+                        : 'h-1.5 bg-emerald-400/70'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <p className="mt-1.5 font-bold text-sm text-slate-900">
                 {isListening
                   ? 'Listening... Tap to Finish'
                   : voiceMode === 'append'
@@ -642,34 +666,45 @@ export default function App() {
             </div>
 
             {/* Live NLU Status Pill */}
-            <div className="mt-3 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-start gap-2">
+            <div className="mt-3 p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 flex items-start gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <p className="text-[11px] font-medium text-emerald-950 leading-snug">{statusBanner}</p>
             </div>
 
-            {/* Transcript Box */}
+            {/* Full 3-Row Transcript Box */}
             <div className="mt-3">
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
                   <Wand2 className="w-3.5 h-3.5 text-emerald-600" />
                   Live Transcript (or dictate with Wispr Flow)
                 </label>
-                <button
-                  onClick={() => applyParsedQuote(transcript, voiceMode)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" /> Apply
-                </button>
+                <div className="flex items-center gap-2.5">
+                  {transcript && (
+                    <button
+                      onClick={() => setTranscript('')}
+                      className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-400 hover:text-slate-600 cursor-pointer"
+                      title="Clear transcript"
+                    >
+                      <X className="w-3 h-3" /> Clear
+                    </button>
+                  )}
+                  <button
+                    onClick={() => applyParsedQuote(transcript, voiceMode)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Apply
+                  </button>
+                </div>
               </div>
               <textarea
-                rows={2}
+                rows={3}
                 value={transcript}
                 onChange={(e) => {
                   setTranscript(e.target.value);
                   applyParsedQuote(e.target.value, voiceMode);
                 }}
                 placeholder='Speak or dictate: "Rahul 9876543210 ke liye Manali trip: 2 rooms 4000 each, cab saade chaar hazaar, discount 500, 5% GST"'
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs leading-relaxed text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
@@ -681,7 +716,7 @@ export default function App() {
                 </p>
                 <button
                   onClick={() => handleSampleClick(SAMPLE_COMMANDS[0].text, true)}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-md cursor-pointer transition"
                 >
                   <Play className="w-3 h-3" /> Simulate Live Voice
                 </button>
@@ -772,7 +807,7 @@ export default function App() {
           {previewTab === 'invoice' ? (
             <div className="print-only-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               {/* Branded Header */}
-              <div className="bg-slate-950 text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -784,14 +819,14 @@ export default function App() {
                       aria-label="Business Name"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400 pl-6">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-300 pl-6">
                     <QrCode className="w-3 h-3 text-emerald-400" />
                     <span>UPI ID:</span>
                     <input
                       type="text"
                       value={upiId}
                       onChange={(e) => setUpiId(e.target.value)}
-                      className="bg-transparent text-slate-300 border-b border-transparent hover:border-slate-700 focus:border-emerald-400 focus:outline-none w-44"
+                      className="bg-transparent text-emerald-200 border-b border-transparent hover:border-slate-700 focus:border-emerald-400 focus:outline-none w-44"
                       placeholder="yourname@upi"
                     />
                   </div>
@@ -862,10 +897,10 @@ export default function App() {
                   {items.map((item) => (
                     <div
                       key={item.id}
-                      className={`grid grid-cols-12 items-center gap-2 p-1.5 rounded-xl border ${
+                      className={`grid grid-cols-12 items-center gap-2 p-1.5 rounded-xl border transition ${
                         item.lowConfidence
                           ? 'bg-amber-50 border-amber-300'
-                          : 'bg-white border-slate-200'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
                       <input
@@ -912,11 +947,11 @@ export default function App() {
                 {/* Totals + Scannable UPI QR Section */}
                 <div className="mt-4 pt-3.5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
                   {/* Live Scannable UPI QR Code */}
-                  <div className="sm:col-span-4 flex flex-col items-center justify-center p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                  <div className="sm:col-span-4 flex flex-col items-center justify-center p-2.5 rounded-xl bg-gradient-to-b from-slate-50 to-emerald-50/40 border border-slate-200 text-center">
                     <img
                       src={qrImageUrl}
                       alt="UPI Payment QR"
-                      className="w-20 h-20 rounded-lg border border-slate-200 bg-white p-1"
+                      className="w-20 h-20 rounded-lg border border-slate-200 bg-white p-1 shadow-xs"
                     />
                     <span className="mt-1 text-[10px] font-bold text-slate-700">
                       Scan to Pay Advance
@@ -978,7 +1013,8 @@ export default function App() {
                         />
                       </div>
                       <span className="font-semibold text-slate-800 whitespace-nowrap">
-                        ₹{formatINR(advanceAmount)} <span className="text-slate-400 font-normal">(Bal: ₹{formatINR(balanceAmount)})</span>
+                        ₹{formatINR(advanceAmount)}{' '}
+                        <span className="text-slate-400 font-normal">(Bal: ₹{formatINR(balanceAmount)})</span>
                       </span>
                     </div>
 
@@ -996,41 +1032,43 @@ export default function App() {
               </div>
             </div>
           ) : (
-            /* Live WhatsApp Chat Bubble Preview */
-            <div className="bg-[#efeae2] rounded-2xl border border-slate-300 overflow-hidden shadow-sm">
-              <div className="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-xs">
-                    {clientName.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold">{clientName}</div>
-                    <div className="text-[11px] text-emerald-200">
-                      {clientPhone ? `+91 ${clientPhone}` : 'WhatsApp Contact'} • online
+            /* Live WhatsApp Phone Mockup Preview */
+            <div className="bg-slate-900 p-3 rounded-3xl shadow-md border-4 border-slate-800 max-w-lg mx-auto">
+              <div className="bg-[#efeae2] rounded-2xl overflow-hidden shadow-inner">
+                <div className="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-xs">
+                      {clientName.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold">{clientName}</div>
+                      <div className="text-[11px] text-emerald-200">
+                        {clientPhone ? `+91 ${clientPhone}` : 'WhatsApp Contact'} • online
+                      </div>
                     </div>
                   </div>
+                  <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full">
+                    Customer Phone View
+                  </span>
                 </div>
-                <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full">
-                  Customer View
-                </span>
-              </div>
 
-              <div className="p-5 flex justify-end">
-                <div className="bg-[#d9fdd3] text-slate-900 rounded-2xl rounded-tr-none p-4 max-w-md shadow-sm border border-emerald-200/70">
-                  <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed">
-                    {buildWhatsAppMessage()}
-                  </pre>
-                  <div className="mt-2 pt-2 border-t border-emerald-300/60 flex items-center justify-between text-[10px] text-slate-500">
-                    <a href={upiLink} className="text-emerald-800 font-bold underline">
-                      Pay ₹{formatINR(advanceAmount || grandTotal)} via UPI ↗
-                    </a>
-                    <span>
-                      {new Date().toLocaleTimeString('en-IN', {
-                        hour: '2-digit',
-                        minute: '2-digit'
-                      })}{' '}
-                      ✓✓
-                    </span>
+                <div className="p-4 flex justify-end">
+                  <div className="bg-[#d9fdd3] text-slate-900 rounded-2xl rounded-tr-none p-3.5 max-w-sm shadow-sm border border-emerald-200/70">
+                    <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed">
+                      {buildWhatsAppMessage()}
+                    </pre>
+                    <div className="mt-2 pt-2 border-t border-emerald-300/60 flex items-center justify-between text-[10px] text-slate-500">
+                      <a href={upiLink} className="text-emerald-800 font-bold underline">
+                        Pay ₹{formatINR(advanceAmount || grandTotal)} via UPI ↗
+                      </a>
+                      <span>
+                        {new Date().toLocaleTimeString('en-IN', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}{' '}
+                        ✓✓
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1041,7 +1079,7 @@ export default function App() {
           <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               onClick={handleWhatsAppShare}
-              className="sm:col-span-2 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md text-sm transition cursor-pointer"
+              className="sm:col-span-2 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3 px-4 rounded-xl shadow-md text-sm transition cursor-pointer"
             >
               <Send className="w-4 h-4" />
               {clientPhone.length === 10
