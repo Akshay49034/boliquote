@@ -21,8 +21,19 @@ import {
   Tag,
   QrCode,
   ShieldCheck,
-  Wand2
+  Wand2,
+  Play,
+  Layers
 } from 'lucide-react';
+
+const INDIAN_LANGUAGES = [
+  { code: 'en-IN', label: 'Hinglish / English (IN)' },
+  { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
+  { code: 'mr-IN', label: 'मराठी (Marathi)' },
+  { code: 'ta-IN', label: 'தமிழ் (Tamil)' },
+  { code: 'gu-IN', label: 'ગુજરાતી (Gujarati)' },
+  { code: 'bn-IN', label: 'বাংলা (Bengali)' }
+];
 
 const SAMPLE_COMMANDS = [
   {
@@ -32,17 +43,17 @@ const SAMPLE_COMMANDS = [
   },
   {
     label: 'Bridal Mehndi & Makeup',
-    category: 'Beauty & Events',
+    category: 'Wedding / Beauty',
     text: 'Pooja Verma ke liye Bridal Mehndi package: full hand bridal design 5,500, 4 guest mehndi 600 each, travel 500'
   },
   {
-    label: 'Freelance Website & AI Setup',
-    category: 'Agency / Tech',
+    label: 'Website & AI Chatbot Setup',
+    category: 'Tech / Agency',
     text: 'Sharma Dental Clinic ke liye Website Redesign: landing page 12k, domain aur hosting 2.5k, discount 1000, aur 18% GST'
   },
   {
-    label: 'Catering & Event Setup',
-    category: 'Catering',
+    label: 'Corporate Event Catering',
+    category: 'Events',
     text: 'Mehta Events ke liye Corporate Lunch: 50 plates 350 each, stage decor aath hazaar, aur 18% GST'
   }
 ];
@@ -52,41 +63,51 @@ function formatINR(num) {
   return clean.toLocaleString('en-IN');
 }
 
+function normalizeIndicDigits(str) {
+  const digitMap = {
+    '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+    '५': '5', '६': '6', '७': '7', '८': '8', '९': '9',
+    '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
+    '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9',
+    '૦': '0', '૧': '1', '૨': '2', '૩': '3', '૪': '4',
+    '૫': '5', '૬': '6', '૭': '7', '૮': '8', '૯': '9'
+  };
+  return str.replace(/[०-९০-৯૦-૯]/g, (ch) => digitMap[ch] || ch);
+}
+
 function normalizeSpokenNumbers(raw) {
-  let text = raw.toLowerCase();
+  let text = normalizeIndicDigits(raw).toLowerCase();
 
   const phraseMap = [
-    [/saade\s+chaar\s+hazaar|sadhe\s+char\s+hazar/g, '4500'],
-    [/saade\s+teen\s+hazaar|sadhe\s+teen\s+hazar/g, '3500'],
-    [/saade\s+do\s+hazaar|sadhe\s+do\s+hazar/g, '2500'],
-    [/saade\s+paanch\s+hazaar|sadhe\s+panch\s+hazar/g, '5500'],
-    [/dhai\s+hazaar|dhai\s+hazar/g, '2500'],
-    [/dedh\s+hazaar|dedh\s+hazar/g, '1500'],
-    [/pachis\s+sau|pachchis\s+sau/g, '2500'],
-    [/pandrah\s+sau|pandra\s+sau/g, '1500'],
-    [/gyarah\s+sau|gyara\s+sau/g, '1100'],
-    [/ikkyavan\s+sau|ikyavan\s+sau/g, '5100'],
-    [/panch\s+sau|paanch\s+sau/g, '500'],
-    [/aath\s+hazaar|ath\s+hazar/g, '8000'],
-    [/das\s+hazaar|dus\s+hazar/g, '10000'],
-    [/paanch\s+hazaar|panch\s+hazar/g, '5000'],
-    [/chaar\s+hazaar|char\s+hazar/g, '4000'],
-    [/teen\s+hazaar|teen\s+hazar/g, '3000'],
-    [/do\s+hazaar|do\s+hazar/g, '2000'],
-    [/ek\s+hazaar|ek\s+hazar/g, '1000']
+    [/saade\s+chaar\s+hazaar|sadhe\s+char\s+hazar|साढ़े\s+चार\s+हजार/g, '4500'],
+    [/saade\s+teen\s+hazaar|sadhe\s+teen\s+hazar|साढ़े\s+तीन\s+हजार/g, '3500'],
+    [/saade\s+do\s+hazaar|sadhe\s+do\s+hazar|साढ़े\s+दो\s+हजार/g, '2500'],
+    [/saade\s+paanch\s+hazaar|sadhe\s+panch\s+hazar|साढ़े\s+पांच\s+हजार/g, '5500'],
+    [/dhai\s+hazaar|dhai\s+hazar|ढाई\s+हजार/g, '2500'],
+    [/dedh\s+hazaar|dedh\s+hazar|डेढ़\s+हजार/g, '1500'],
+    [/pachis\s+sau|pachchis\s+sau|पच्चीस\s+सौ/g, '2500'],
+    [/pandrah\s+sau|pandra\s+sau|पंद्रह\s+सौ/g, '1500'],
+    [/gyarah\s+sau|gyara\s+sau|ग्यारह\s+सौ/g, '1100'],
+    [/ikkyavan\s+sau|ikyavan\s+sau|इक्यावन\s+सौ/g, '5100'],
+    [/panch\s+sau|paanch\s+sau|पांच\s+सौ/g, '500'],
+    [/aath\s+hazaar|ath\s+hazar|आठ\s+हजार/g, '8000'],
+    [/das\s+hazaar|dus\s+hazar|दस\s+हजार/g, '10000'],
+    [/paanch\s+hazaar|panch\s+hazar|पांच\s+हजार/g, '5000'],
+    [/chaar\s+hazaar|char\s+hazar|चार\s+हजार/g, '4000'],
+    [/teen\s+hazaar|teen\s+hazar|तीन\s+हजार/g, '3000'],
+    [/do\s+hazaar|do\s+hazar|दो\s+हजार/g, '2000'],
+    [/ek\s+hazaar|ek\s+hazar|एक\s+हजार/g, '1000']
   ];
 
   for (const [pattern, replacement] of phraseMap) {
     text = text.replace(pattern, replacement);
   }
 
-  // Handle "2.5k" or "12k"
   text = text.replace(/(\d+(?:\.\d+)?)\s*k\b/g, (_, n) =>
     String(Math.round(parseFloat(n) * 1000))
   );
 
-  // Handle "1.5 lakh"
-  text = text.replace(/(\d+(?:\.\d+)?)\s*lakh\b/g, (_, n) =>
+  text = text.replace(/(\d+(?:\.\d+)?)\s*(?:lakh|लाख)\b/g, (_, n) =>
     String(Math.round(parseFloat(n) * 100000))
   );
 
@@ -94,20 +115,22 @@ function normalizeSpokenNumbers(raw) {
 }
 
 function parseHinglishQuote(transcript) {
-  const cleaned = normalizeSpokenNumbers(transcript);
+  const normalizedRaw = normalizeIndicDigits(transcript);
+  const cleaned = normalizeSpokenNumbers(normalizedRaw);
 
-  // Extract 10-digit Indian phone number if spoken/typed
   let clientPhone = '';
-  const phoneMatch = transcript.match(/(?:\+91[\s-]?)?([6-9]\d{9})\b/);
+  const phoneMatch = normalizedRaw.match(/(?:\+91[\s-]?)?([6-9]\d{9})\b/);
   if (phoneMatch) {
     clientPhone = phoneMatch[1];
   }
 
-  // Strip phone number before parsing client name & items
-  const withoutPhoneOriginal = transcript.replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, '').replace(/\s{2,}/g, ' ');
-  const withoutPhoneCleaned = cleaned.replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, '').replace(/\s{2,}/g, ' ');
+  const withoutPhoneOriginal = normalizedRaw
+    .replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, '')
+    .replace(/\s{2,}/g, ' ');
+  const withoutPhoneCleaned = cleaned
+    .replace(/(?:\+91[\s-]?)?[6-9]\d{9}\b/g, '')
+    .replace(/\s{2,}/g, ' ');
 
-  // Extract client name
   let clientName = 'Valued Customer';
   const hindiClientMatch = withoutPhoneOriginal.match(
     /([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})\s+ke\s+liye/i
@@ -121,7 +144,6 @@ function parseHinglishQuote(transcript) {
     clientName = engClientMatch[1].trim();
   }
 
-  // Extract service title
   let serviceTitle = 'Service Estimate';
   const serviceMatch = withoutPhoneOriginal.match(
     /ke\s+liye\s+(.+?)(?:\s+ka\s+quote|\s+quote|:)/i
@@ -130,7 +152,6 @@ function parseHinglishQuote(transcript) {
     serviceTitle = serviceMatch[1].trim().replace(/^./, (c) => c.toUpperCase());
   }
 
-  // Extract GST percentage
   let gstRate = 0;
   const gstMatch =
     withoutPhoneCleaned.match(/(\d+(?:\.\d+)?)\s*%\s*gst/i) ||
@@ -139,14 +160,12 @@ function parseHinglishQuote(transcript) {
     gstRate = parseFloat(gstMatch[1]);
   }
 
-  // Extract Discount
   let discount = 0;
   const discountMatch = withoutPhoneCleaned.match(/discount\s*(?:of\s*)?(\d[\d,]*)/i);
   if (discountMatch) {
     discount = parseFloat(discountMatch[1].replace(/,/g, '')) || 0;
   }
 
-  // Isolate items portion
   let itemsSegment = withoutPhoneCleaned;
   if (withoutPhoneCleaned.includes(':')) {
     itemsSegment = withoutPhoneCleaned.split(':').slice(1).join(':');
@@ -154,7 +173,6 @@ function parseHinglishQuote(transcript) {
     itemsSegment = withoutPhoneCleaned.split('banao').slice(1).join(' ');
   }
 
-  // Remove GST and discount clauses from items segment
   itemsSegment = itemsSegment
     .replace(/(?:aur\s+)?\d+(?:\.\d+)?\s*%\s*gst/gi, '')
     .replace(/(?:aur\s+)?discount\s*(?:of\s*)?\d[\d,]*/gi, '');
@@ -166,8 +184,9 @@ function parseHinglishQuote(transcript) {
 
   const items = [];
   rawChunks.forEach((chunk, idx) => {
-    // Check for Quantity x Rate pattern: e.g. "2 deluxe rooms 4000 each" or "50 plates 350"
-    const qtyRateMatch = chunk.match(
+    const cleanChunk = chunk.replace(/^(?:add|also|plus)\s+/i, '').trim();
+
+    const qtyRateMatch = cleanChunk.match(
       /^(\d+)\s+([a-zA-Z\s-]+?)\s+(?:at\s+|@\s*)?(\d[\d,]*(?:\.\d+)?)(?:\s*(?:each|per\s+\w+|ka|ki))?$/i
     );
 
@@ -187,11 +206,10 @@ function parseHinglishQuote(transcript) {
       return;
     }
 
-    // Standard single-item pattern: e.g. "cab 4500"
-    const numMatch = chunk.match(/(\d[\d,]*(?:\.\d+)?)/);
+    const numMatch = cleanChunk.match(/(\d[\d,]*(?:\.\d+)?)/);
     if (numMatch) {
       const rate = parseFloat(numMatch[1].replace(/,/g, ''));
-      let desc = chunk
+      let desc = cleanChunk
         .replace(numMatch[0], '')
         .replace(/rupees|rs\.?|inr|each|ka|ki|ke/gi, '')
         .trim();
@@ -206,10 +224,10 @@ function parseHinglishQuote(transcript) {
         rate,
         lowConfidence: rate <= 0
       });
-    } else if (chunk.length > 2) {
+    } else if (cleanChunk.length > 2) {
       items.push({
         id: Date.now() + idx,
-        description: chunk.charAt(0).toUpperCase() + chunk.slice(1),
+        description: cleanChunk.charAt(0).toUpperCase() + cleanChunk.slice(1),
         qty: 1,
         rate: 0,
         lowConfidence: true
@@ -238,18 +256,20 @@ function parseHinglishQuote(transcript) {
 }
 
 export default function App() {
-  const [businessName, setBusinessName] = useState(() =>
-    localStorage.getItem('bq_biz_name') || 'Aarav Tours & Services'
+  const [businessName, setBusinessName] = useState(
+    () => localStorage.getItem('bq_biz_name') || 'Aarav Tours & Services'
   );
-  const [upiId, setUpiId] = useState(() =>
-    localStorage.getItem('bq_upi_id') || 'aaravservices@upi'
+  const [upiId, setUpiId] = useState(
+    () => localStorage.getItem('bq_upi_id') || 'aaravservices@upi'
   );
   const [lang, setLang] = useState('en-IN');
+  const [voiceMode, setVoiceMode] = useState('new'); // 'new' | 'append'
   const [isListening, setIsListening] = useState(false);
+  const [isSimulating, setIsSimulating] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(true);
   const [transcript, setTranscript] = useState(SAMPLE_COMMANDS[0].text);
   const [statusBanner, setStatusBanner] = useState(
-    'Ready — Tap mic to speak in Hinglish, dictate with Wispr Flow, or pick a scenario below'
+    'Ready — Tap mic to speak in 6 Indian languages, dictate with Wispr Flow, or run a live simulation'
   );
   const [copied, setCopied] = useState(false);
   const [previewTab, setPreviewTab] = useState('invoice'); // 'invoice' | 'whatsapp'
@@ -263,6 +283,7 @@ export default function App() {
   ]);
   const [discount, setDiscount] = useState(500);
   const [gstRate, setGstRate] = useState(5);
+  const [advancePercent, setAdvancePercent] = useState(50);
 
   const [savedQuotes, setSavedQuotes] = useState(() => {
     try {
@@ -297,7 +318,9 @@ export default function App() {
     recognition.onstart = () => {
       setIsListening(true);
       setStatusBanner(
-        'Listening... Speak naturally in Hinglish (e.g. "2 rooms 4000 each, cab saade chaar hazaar, discount 500, 5% GST")'
+        voiceMode === 'append'
+          ? 'Voice Edit Mode — Say "Add drone shoot 3500" or "Discount 1000" or "18% GST"'
+          : 'Listening... Speak naturally in Hinglish or your mother tongue'
       );
     };
 
@@ -308,16 +331,16 @@ export default function App() {
       }
       setTranscript(current);
       if (event.results[0].isFinal) {
-        applyParsedQuote(current);
+        applyParsedQuote(current, voiceMode);
       }
     };
 
     recognition.onerror = (event) => {
       setIsListening(false);
       if (event.error === 'not-allowed') {
-        setStatusBanner('Mic permission blocked — allow microphone in Chrome or dictate via Wispr Flow.');
+        setStatusBanner('Mic blocked — allow microphone in Chrome or dictate via Wispr Flow.');
       } else {
-        setStatusBanner('Audio not caught — dictate directly into the transcript box with Wispr Flow or test a preset.');
+        setStatusBanner('Audio not caught — dictate directly into the transcript box with Wispr Flow or click Simulate.');
       }
     };
 
@@ -326,10 +349,26 @@ export default function App() {
     };
 
     recognitionRef.current = recognition;
-  }, [lang]);
+  }, [lang, voiceMode]);
 
-  const applyParsedQuote = (text) => {
+  const applyParsedQuote = (text, mode = 'new') => {
     const parsed = parseHinglishQuote(text);
+
+    if (mode === 'append') {
+      if (parsed.gstRate > 0) setGstRate(parsed.gstRate);
+      if (parsed.discount > 0) setDiscount(parsed.discount);
+      if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
+
+      const validNewItems = parsed.items.filter((i) => i.rate > 0);
+      if (validNewItems.length > 0) {
+        setItems((prev) => [...prev, ...validNewItems]);
+        setStatusBanner(`Voice Edit Applied: Added ${validNewItems.length} item(s) to ${clientName}'s quote!`);
+      } else {
+        setStatusBanner('Voice Edit Applied: Updated tax/discount parameters.');
+      }
+      return;
+    }
+
     setClientName(parsed.clientName);
     if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
     setServiceTitle(parsed.serviceTitle);
@@ -344,13 +383,15 @@ export default function App() {
       const sub = parsed.items.reduce((acc, i) => acc + i.qty * i.rate, 0);
       const afterDisc = Math.max(0, sub - parsed.discount);
       const tot = afterDisc + (afterDisc * parsed.gstRate) / 100;
-      setStatusBanner(`NLU Extracted: ${parsed.items.length} items for ${parsed.clientName} • Total ₹${formatINR(tot)}`);
+      setStatusBanner(
+        `NLU Extracted: ${parsed.items.length} items for ${parsed.clientName} • Total ₹${formatINR(tot)}`
+      );
     }
   };
 
   const toggleListening = () => {
     if (!speechSupported || !recognitionRef.current) {
-      setStatusBanner('Click inside the Transcript box and dictate with Wispr Flow, or tap a preset below!');
+      setStatusBanner('Click inside the Transcript box and dictate with Wispr Flow, or click a scenario below!');
       return;
     }
     if (isListening) {
@@ -362,9 +403,29 @@ export default function App() {
     }
   };
 
-  const handleSampleClick = (sampleText) => {
-    setTranscript(sampleText);
-    applyParsedQuote(sampleText);
+  const handleSampleClick = (sampleText, simulate = false) => {
+    setVoiceMode('new');
+    if (!simulate) {
+      setTranscript(sampleText);
+      applyParsedQuote(sampleText, 'new');
+      return;
+    }
+
+    setIsSimulating(true);
+    setStatusBanner('Simulating real-time Hinglish speech stream...');
+    const words = sampleText.split(' ');
+    let idx = 0;
+    setTranscript('');
+    const interval = setInterval(() => {
+      idx += 1;
+      const partial = words.slice(0, idx).join(' ');
+      setTranscript(partial);
+      if (idx >= words.length) {
+        clearInterval(interval);
+        setIsSimulating(false);
+        applyParsedQuote(sampleText, 'new');
+      }
+    }, 65);
   };
 
   const updateItem = (id, field, value) => {
@@ -395,14 +456,23 @@ export default function App() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const subtotal = items.reduce((sum, item) => sum + (Number(item.qty) || 1) * (Number(item.rate) || 0), 0);
+  const subtotal = items.reduce(
+    (sum, item) => sum + (Number(item.qty) || 1) * (Number(item.rate) || 0),
+    0
+  );
   const taxableAmount = Math.max(0, subtotal - (Number(discount) || 0));
   const gstAmount = (taxableAmount * (Number(gstRate) || 0)) / 100;
   const grandTotal = taxableAmount + gstAmount;
+  const advanceAmount = Math.round((grandTotal * advancePercent) / 100);
+  const balanceAmount = Math.max(0, Math.round(grandTotal) - advanceAmount);
 
   const upiLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
     businessName
-  )}&am=${Math.round(grandTotal)}&cu=INR`;
+  )}&am=${advanceAmount || Math.round(grandTotal)}&cu=INR`;
+
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(
+    upiLink
+  )}`;
 
   const buildWhatsAppMessage = () => {
     const dateStr = new Date().toLocaleDateString('en-IN', {
@@ -429,6 +499,12 @@ export default function App() {
       ...(discount > 0 ? [`Discount: -₹${formatINR(discount)}`] : []),
       ...(gstRate > 0 ? [`GST (${gstRate}%): ₹${formatINR(gstAmount)}`] : []),
       `*Grand Total: ₹${formatINR(grandTotal)}*`,
+      ...(advancePercent > 0
+        ? [
+            `Booking Advance (${advancePercent}%): *₹${formatINR(advanceAmount)}*`,
+            `Balance on Completion: ₹${formatINR(balanceAmount)}`
+          ]
+        : []),
       ...(upiId ? [`\nPay Advance via UPI: ${upiId}`] : []),
       `\n_Valid for 7 days. Reply YES to confirm._`
     ];
@@ -443,7 +519,7 @@ export default function App() {
       serviceTitle,
       grandTotal,
       date: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      snapshot: { clientName, clientPhone, serviceTitle, items, discount, gstRate }
+      snapshot: { clientName, clientPhone, serviceTitle, items, discount, gstRate, advancePercent }
     };
     const updated = [entry, ...savedQuotes.slice(0, 4)];
     setSavedQuotes(updated);
@@ -480,11 +556,11 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <h1 className="font-extrabold text-lg tracking-tight text-white">BoliQuote</h1>
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  Hinglish NLU • Zero-Latency
+                  6 Indian Languages • Zero-Latency
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Voice-to-WhatsApp Quote Engine for 63M+ Indian MSMEs
+                Lead-to-WhatsApp Quote & UPI Engine for 63M+ Indian MSMEs
               </p>
             </div>
           </div>
@@ -492,7 +568,7 @@ export default function App() {
           <div className="flex items-center gap-2.5">
             <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Wispr Flow Compatible
+              Wispr Flow Ready
             </span>
             <select
               value={lang}
@@ -500,8 +576,11 @@ export default function App() {
               className="text-xs font-medium bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               aria-label="Speech recognition language"
             >
-              <option value="en-IN">Hinglish / English (IN)</option>
-              <option value="hi-IN">Hindi (hi-IN)</option>
+              {INDIAN_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -512,12 +591,37 @@ export default function App() {
         {/* Left Column: Voice Studio & Smart Presets */}
         <section className="no-print lg:col-span-5 space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
-            {/* Mic Button & Animated Waveform */}
-            <div className="flex flex-col items-center text-center py-2">
+            {/* Voice Mode Switch: New Quote vs Voice Edit (+ Add Item) */}
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <button
+                onClick={() => setVoiceMode('new')}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  voiceMode === 'new'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                New Quote Mode
+              </button>
+              <button
+                onClick={() => setVoiceMode('append')}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  voiceMode === 'append'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Layers className="w-3 h-3" />
+                Voice Edit (+ Add / Discount)
+              </button>
+            </div>
+
+            {/* Mic Button */}
+            <div className="flex flex-col items-center text-center py-1">
               <button
                 onClick={toggleListening}
                 className={`relative w-20 h-20 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-200 cursor-pointer ${
-                  isListening
+                  isListening || isSimulating
                     ? 'bg-rose-600 scale-105 ring-8 ring-rose-100 animate-pulse'
                     : 'bg-gradient-to-br from-emerald-500 to-emerald-700 hover:scale-105 ring-8 ring-emerald-50'
                 }`}
@@ -526,10 +630,14 @@ export default function App() {
               </button>
 
               <p className="mt-3 font-bold text-sm text-slate-900">
-                {isListening ? 'Listening... Tap to Finish' : 'Tap to Speak Quote in Hinglish'}
+                {isListening
+                  ? 'Listening... Tap to Finish'
+                  : voiceMode === 'append'
+                  ? 'Tap to Speak Addition (e.g. "Add drone 3500")'
+                  : 'Tap to Speak Full Quote in Hinglish'}
               </p>
               <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                Understands quantities (<em>“2 rooms 4000 each”</em>), Hindi numbers (<em>“pachis sau”</em>), discounts, mobile numbers & GST.
+                Parses quantities, Hindi numbers (<em>“pachis sau”</em>), Indic digits (<em>२५००</em>), mobile numbers, discounts & GST.
               </p>
             </div>
 
@@ -547,10 +655,10 @@ export default function App() {
                   Live Transcript (or dictate with Wispr Flow)
                 </label>
                 <button
-                  onClick={() => applyParsedQuote(transcript)}
+                  onClick={() => applyParsedQuote(transcript, voiceMode)}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
                 >
-                  <RefreshCw className="w-3 h-3" /> Re-Parse
+                  <RefreshCw className="w-3 h-3" /> Apply
                 </button>
               </div>
               <textarea
@@ -558,23 +666,31 @@ export default function App() {
                 value={transcript}
                 onChange={(e) => {
                   setTranscript(e.target.value);
-                  applyParsedQuote(e.target.value);
+                  applyParsedQuote(e.target.value, voiceMode);
                 }}
                 placeholder='Speak or dictate: "Rahul 9876543210 ke liye Manali trip: 2 rooms 4000 each, cab saade chaar hazaar, discount 500, 5% GST"'
                 className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
-            {/* 1-Tap Indian MSME Scenarios */}
+            {/* 1-Tap Indian MSME Scenarios + Live Stream Simulator */}
             <div className="mt-4 pt-4 border-t border-slate-100">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                1-Tap Indian MSME Voice Scenarios
-              </p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  1-Tap MSME Voice Scenarios
+                </p>
+                <button
+                  onClick={() => handleSampleClick(SAMPLE_COMMANDS[0].text, true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md cursor-pointer"
+                >
+                  <Play className="w-3 h-3" /> Simulate Live Voice
+                </button>
+              </div>
               <div className="space-y-2">
                 {SAMPLE_COMMANDS.map((sample, index) => (
                   <button
                     key={index}
-                    onClick={() => handleSampleClick(sample.text)}
+                    onClick={() => handleSampleClick(sample.text, false)}
                     className="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition text-xs group cursor-pointer"
                   >
                     <div className="flex items-center justify-between">
@@ -592,7 +708,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Recent Saved Quotes (localStorage) */}
+          {/* Recent Saved Quotes */}
           {savedQuotes.length > 0 && (
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-2.5">
@@ -610,6 +726,7 @@ export default function App() {
                       setItems(q.snapshot.items);
                       setDiscount(q.snapshot.discount || 0);
                       setGstRate(q.snapshot.gstRate || 0);
+                      setAdvancePercent(q.snapshot.advancePercent ?? 50);
                     }}
                     className="w-full flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200/80 transition cursor-pointer"
                   >
@@ -625,9 +742,8 @@ export default function App() {
           )}
         </section>
 
-        {/* Right Column: Dual-Mode Quote Studio (Invoice Editor vs Live WhatsApp Preview) */}
+        {/* Right Column: Dual-Mode Quote Studio */}
         <section className="lg:col-span-7 space-y-4">
-          {/* View Toggle Switch */}
           <div className="no-print flex items-center justify-between bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm">
             <button
               onClick={() => setPreviewTab('invoice')}
@@ -638,7 +754,7 @@ export default function App() {
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              Editable Estimate Card
+              Estimate & UPI QR Card
             </button>
             <button
               onClick={() => setPreviewTab('whatsapp')}
@@ -670,7 +786,7 @@ export default function App() {
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-slate-400 pl-7">
                     <QrCode className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>UPI:</span>
+                    <span>UPI ID:</span>
                     <input
                       type="text"
                       value={upiId}
@@ -733,7 +849,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Line Items with Qty × Rate */}
+              {/* Line Items */}
               <div className="p-6">
                 <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-1.5">
                   <div className="col-span-6">Item Description</div>
@@ -793,51 +909,85 @@ export default function App() {
                   <Plus className="w-3.5 h-3.5" /> Add Line Item
                 </button>
 
-                {/* Totals & Discount Breakdown */}
-                <div className="mt-6 pt-4 border-t border-slate-200 space-y-2.5 text-sm">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Subtotal</span>
-                    <span className="font-semibold">₹{formatINR(subtotal)}</span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-slate-600">
-                    <div className="flex items-center gap-1.5">
-                      <Tag className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Discount (₹)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={discount}
-                        onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
-                        className="w-20 text-right text-xs font-semibold bg-slate-100 border border-slate-200 rounded px-2 py-1"
-                      />
-                    </div>
-                    <span className="font-medium text-rose-600">-₹{formatINR(discount)}</span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-slate-600">
-                    <div className="flex items-center gap-2">
-                      <span>GST (%)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max="28"
-                        value={gstRate}
-                        onChange={(e) => setGstRate(parseFloat(e.target.value) || 0)}
-                        className="w-14 text-center text-xs font-semibold bg-slate-100 border border-slate-200 rounded px-1.5 py-1"
-                      />
-                    </div>
-                    <span className="font-medium">₹{formatINR(gstAmount)}</span>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <div>
-                      <span className="text-base font-extrabold text-slate-900">Grand Total</span>
-                      <p className="text-[11px] text-slate-400">Includes UPI payment link in WhatsApp</p>
-                    </div>
-                    <span className="text-2xl font-black text-emerald-700">
-                      ₹{formatINR(grandTotal)}
+                {/* Totals + Scannable UPI QR Section */}
+                <div className="mt-6 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                  {/* Live Scannable UPI QR Code */}
+                  <div className="sm:col-span-4 flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                    <img
+                      src={qrImageUrl}
+                      alt="UPI Payment QR"
+                      className="w-24 h-24 rounded-lg border border-slate-200 bg-white p-1"
+                    />
+                    <span className="mt-1.5 text-[10px] font-bold text-slate-700">
+                      Scan to Pay Advance
                     </span>
+                    <span className="text-[11px] font-extrabold text-emerald-700">
+                      ₹{formatINR(advanceAmount || grandTotal)}
+                    </span>
+                  </div>
+
+                  {/* Financial Breakdown */}
+                  <div className="sm:col-span-8 space-y-2 text-sm">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal</span>
+                      <span className="font-semibold">₹{formatINR(subtotal)}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-slate-600">
+                      <div className="flex items-center gap-1.5">
+                        <Tag className="w-3.5 h-3.5 text-slate-400" />
+                        <span>Discount (₹)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={discount}
+                          onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                          className="w-20 text-right text-xs font-semibold bg-slate-100 border border-slate-200 rounded px-2 py-1"
+                        />
+                      </div>
+                      <span className="font-medium text-rose-600">-₹{formatINR(discount)}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <span>GST (%)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="28"
+                          value={gstRate}
+                          onChange={(e) => setGstRate(parseFloat(e.target.value) || 0)}
+                          className="w-14 text-center text-xs font-semibold bg-slate-100 border border-slate-200 rounded px-1.5 py-1"
+                        />
+                      </div>
+                      <span className="font-medium">₹{formatINR(gstAmount)}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <span>Advance (%)</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={advancePercent}
+                          onChange={(e) =>
+                            setAdvancePercent(Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))
+                          }
+                          className="w-14 text-center text-xs font-semibold bg-slate-100 border border-slate-200 rounded px-1.5 py-1"
+                        />
+                      </div>
+                      <span className="font-semibold text-slate-800">
+                        ₹{formatINR(advanceAmount)} (Bal: ₹{formatINR(balanceAmount)})
+                      </span>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-slate-200 flex items-center justify-between">
+                      <span className="text-base font-extrabold text-slate-900">Grand Total</span>
+                      <span className="text-2xl font-black text-emerald-700">
+                        ₹{formatINR(grandTotal)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -868,11 +1018,8 @@ export default function App() {
                     {buildWhatsAppMessage()}
                   </pre>
                   <div className="mt-2 pt-2 border-t border-emerald-300/60 flex items-center justify-between text-[10px] text-slate-500">
-                    <a
-                      href={upiLink}
-                      className="text-emerald-800 font-bold underline"
-                    >
-                      Pay ₹{formatINR(grandTotal)} via UPI ↗
+                    <a href={upiLink} className="text-emerald-800 font-bold underline">
+                      Pay ₹{formatINR(advanceAmount || grandTotal)} via UPI ↗
                     </a>
                     <span>
                       {new Date().toLocaleTimeString('en-IN', {
